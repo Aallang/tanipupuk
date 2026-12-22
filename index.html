@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaniPupuk - Kalkulator & Log Pemupukan</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#14532d',
+              light: '#166534',
+              dark: '#0f3f22',
+              soft: '#dcfce7',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Kustomisasi gaya Android Material Design 3 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Custom scrollbar yang rapi */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(20, 83, 45, 0.25);
+      border-radius: 999px;
+    }
+    /* Animasi transisi tab & toast */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: toastUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes toastUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    /* Pastikan touch target nyaman minimal 44px */
+    .touch-target {
+      min-height: 44px;
+    }
+    /* Styling slider pH tanah */
+    input[type="range"].ph-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626 0%, #f59e0b 33%, #22c55e 55%, #0284c7 80%, #4338ca 100%);
+      outline: none;
+    }
+    input[type="range"].ph-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #14532d;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex justify-center">
+
+  <!-- Container Utama Mobile-First (max-w-md di desktop, full-screen di HP Android) -->
+  <div id="app-shell" class="w-full max-w-md bg-slate-50 dark:bg-slate-900 min-h-screen flex flex-col shadow-2xl relative border-x border-slate-200 dark:border-slate-800">
+
+    <!-- Header Ringkas Hijau Hutan Tua (#14532d) -->
+    <header class="sticky top-0 z-30 bg-[#14532d] text-white px-4 py-3 shadow-md flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/20 shrink-0">
+          <!-- Logo Daun Minimalis SVG -->
+          <svg class="w-6 h-6 text-emerald-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-lg font-extrabold tracking-tight">TaniPupuk</h1>
+          <p class="text-[11px] text-emerald-100/90 font-medium">Kalkulator & Log Pemupukan</p>
+        </div>
+      </div>
+
+      <!-- Toggle Mode Gelap/Terang -->
+      <button id="theme-toggle" type="button" aria-label="Ganti Tema" class="touch-target w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center border border-white/15">
+        <svg id="icon-moon" class="w-5 h-5 text-emerald-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <svg id="icon-sun" class="w-5 h-5 text-amber-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Konten Utama (Scrollable dengan ruang bawah untuk Bottom Nav) -->
+    <main id="main-content" class="flex-1 overflow-y-auto pb-24 px-3.5 pt-3.5 space-y-4">
+
+      <!-- ==================== TAB 1: KALKULATOR ==================== -->
+      <section id="tab-kalkulator" class="space-y-4 fade-in">
+
+        <!-- Kartu Pilihan Komoditas & Fase -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700 space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Pilih Komoditas</label>
+            <div id="commodity-chips" class="grid grid-cols-2 gap-2">
+              <!-- Diisi via JS -->
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Fase Tanaman</label>
+            <div id="phase-chips" class="grid grid-cols-3 gap-2">
+              <!-- Diisi via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu Mode Hitung & Populasi -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
+            <button type="button" id="mode-pohon-btn" class="touch-target flex-1 rounded-lg text-xs font-bold transition bg-[#14532d] text-white shadow-sm">
+              Per Jumlah Pohon
+            </button>
+            <button type="button" id="mode-lahan-btn" class="touch-target flex-1 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300">
+              Per Luas Lahan
+            </button>
+          </div>
+
+          <!-- Input Mode Pohon -->
+          <div id="input-mode-pohon" class="space-y-2">
+            <label for="calc-tree-count" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Jumlah Pohon / Tanaman</label>
+            <div class="relative">
+              <input type="number" id="calc-tree-count" min="1" value="100" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3.5 pr-16 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">pohon</span>
+            </div>
+          </div>
+
+          <!-- Input Mode Luas Lahan -->
+          <div id="input-mode-lahan" class="hidden space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label for="calc-area-value" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Luas Lahan</label>
+                <input type="number" id="calc-area-value" min="0.01" step="0.1" value="1" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-base font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+              </div>
+              <div>
+                <label for="calc-area-unit" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Satuan</label>
+                <select id="calc-area-unit" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]">
+                  <option value="ha">Hektare</option>
+                  <option value="m2">m²</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="calc-space-x" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Jarak Antar Baris (m)</label>
+                <input type="number" id="calc-space-x" min="0.3" step="0.5" value="9" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+              </div>
+              <div>
+                <label for="calc-space-y" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Jarak Dalam Baris (m)</label>
+                <input type="number" id="calc-space-y" min="0.3" step="0.5" value="9" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3 py-2">
+              <span class="text-xs font-medium text-emerald-800 dark:text-emerald-200">Estimasi Populasi Tanaman:</span>
+              <span id="calc-estimated-pop" class="text-sm font-extrabold text-[#14532d] dark:text-emerald-300">123 pohon</span>
+            </div>
+          </div>
+
+          <!-- Nama Blok/Kebun -->
+          <div>
+            <label for="calc-block-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Blok / Kebun (Opsional)</label>
+            <input type="text" id="calc-block-name" placeholder="Contoh: Blok A Utara / Kebun Durian" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+          </div>
+        </div>
+
+        <!-- Kartu Pilihan Pupuk & Parameter Dosis -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700 space-y-3">
+          <div>
+            <label for="calc-fertilizer" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jenis Pupuk</label>
+            <select id="calc-fertilizer" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#14532d]">
+              <!-- Diisi via JS -->
+            </select>
+          </div>
+
+          <!-- Input Nama Pupuk Kustom -->
+          <div id="custom-fert-wrap" class="hidden">
+            <label for="calc-custom-fert-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Pupuk Kustom</label>
+            <input type="text" id="calc-custom-fert-name" placeholder="Masukkan nama pupuk..." class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+          </div>
+
+          <!-- Dosis per Pohon / Satuan Luas -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="calc-dose" class="text-xs font-semibold text-slate-700 dark:text-slate-300" id="calc-dose-label">Dosis per Pohon (gram)</label>
+              <span class="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded-full">Bisa diedit</span>
+            </div>
+            <div class="relative">
+              <input type="number" id="calc-dose" min="0" step="10" value="250" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3.5 pr-16 text-base font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+              <span id="calc-dose-unit" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">gram</span>
+            </div>
+            <p class="mt-1 text-[11px] text-amber-700 dark:text-amber-300 leading-snug">
+              ⚠️ Estimasi awal — sesuaikan dengan umur tanaman, uji tanah & label resmi.
+            </p>
+          </div>
+
+          <!-- Berat per Kemasan / Karung -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Berat per Kemasan / Karung (kg)</label>
+            <div class="grid grid-cols-5 gap-1.5 mb-2">
+              <button type="button" data-pack="1" class="pack-chip touch-target rounded-xl border text-xs font-bold transition">1 kg</button>
+              <button type="button" data-pack="5" class="pack-chip touch-target rounded-xl border text-xs font-bold transition">5 kg</button>
+              <button type="button" data-pack="25" class="pack-chip touch-target rounded-xl border text-xs font-bold transition">25 kg</button>
+              <button type="button" data-pack="50" class="pack-chip touch-target rounded-xl border text-xs font-bold transition">50 kg</button>
+              <button type="button" data-pack="custom" class="pack-chip touch-target rounded-xl border text-xs font-bold transition">Lain</button>
+            </div>
+            <input type="number" id="calc-pack-weight" min="0.1" step="0.5" value="25" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+          </div>
+
+          <!-- Harga per Kemasan (Rp) -->
+          <div>
+            <label for="calc-pack-price" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Harga per Kemasan / Karung (Rp, Opsional)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
+              <input type="number" id="calc-pack-price" min="0" step="1000" placeholder="0" value="350000" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 pl-10 pr-3.5 text-base font-bold focus:outline-none focus:ring-2 focus:ring-[#14532d]" />
+            </div>
+          </div>
+
+          <!-- Slider pH Tanah (Opsional) -->
+          <div class="pt-1 border-t border-slate-100 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <label for="calc-ph" class="text-xs font-semibold text-slate-700 dark:text-slate-300">pH Tanah Lapangan (Opsional)</label>
+              <span id="calc-ph-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">pH 6.0 (Agak Masam)</span>
+            </div>
+            <input type="range" id="calc-ph" min="4.0" max="8.5" step="0.1" value="6.0" class="ph-slider w-full" />
+            <div class="flex justify-between text-[10px] font-semibold text-slate-400 mt-1">
+              <span>4.0 Masam</span>
+              <span>6.0 - 7.0 Ideal</span>
+              <span>8.5 Basa</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kotak Catatan Agronomi Dinamis -->
+        <div id="agronomy-alert" class="hidden rounded-2xl p-3.5 border text-xs leading-relaxed space-y-1.5 shadow-sm">
+          <!-- Diisi via JS berdasarkan pH atau pilihan Dolomit -->
+        </div>
+
+        <!-- Panel Hasil Real-Time -->
+        <div class="bg-[#14532d] text-white rounded-2xl p-4 shadow-lg space-y-3">
+          <div class="flex items-center justify-between border-b border-white/15 pb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-100">Hasil Perhitungan</span>
+            <span id="result-meta" class="text-[11px] font-semibold text-emerald-200">100 pohon</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+              <p class="text-[11px] text-emerald-100/90 font-medium">Total Kebutuhan</p>
+              <p id="res-total-kg" class="text-xl font-extrabold tracking-tight mt-0.5">25,0 kg</p>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+              <p class="text-[11px] text-emerald-100/90 font-medium">Jumlah Kemasan</p>
+              <p id="res-packs" class="text-xl font-extrabold tracking-tight mt-0.5">1 karung</p>
+              <p id="res-remainder" class="text-[10px] text-emerald-200">Pas (tanpa sisa)</p>
+            </div>
+          </div>
+
+          <div class="bg-white/15 rounded-xl p-3 border border-white/20 flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-100">Estimasi Total Biaya</span>
+            <span id="res-cost" class="text-lg font-extrabold text-amber-300">Rp 350.000</span>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <div class="grid grid-cols-1 gap-2 pt-1">
+            <button type="button" id="btn-add-cart" class="touch-target w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-400/30">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              Tambah Pupuk Lain (Campuran / Multi-item)
+            </button>
+            <button type="button" id="btn-save-calc" class="touch-target w-full rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] transition text-[#0f3f22] font-extrabold text-sm flex items-center justify-center gap-2 shadow-md">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Simpan ke Jadwal & Rekap
+            </button>
+          </div>
+        </div>
+
+        <!-- Daftar Multi-item / Campuran dalam Sesi Ini -->
+        <div id="cart-section" class="hidden bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border-2 border-emerald-600/30 dark:border-emerald-500/40 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">Daftar Campuran Pupuk (Sesi Ini)</h3>
+            <button type="button" id="btn-clear-cart" class="text-xs font-bold text-rose-600 dark:text-rose-400">Kosongkan</button>
+          </div>
+          <div id="cart-list" class="space-y-2">
+            <!-- Diisi via JS -->
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Total Sesi (<span id="cart-total-kg">0 kg</span>)</span>
+            <span id="cart-total-cost" class="text-base font-extrabold text-[#14532d] dark:text-emerald-400">Rp 0</span>
+          </div>
+          <button type="button" id="btn-save-cart" class="touch-target w-full rounded-xl bg-[#14532d] text-white font-bold text-sm hover:bg-[#166534] active:scale-[0.98] transition">
+            Simpan Semua Item ke Jadwal & Rekap
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: JADWAL ==================== -->
+      <section id="tab-jadwal" class="hidden space-y-3.5 fade-in">
+        <!-- Bar Filter & Tombol Tambah -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+            <button type="button" data-status-filter="semua" class="sched-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#14532d] text-white">Semua</button>
+            <button type="button" data-status-filter="Terjadwal" class="sched-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">Terjadwal</button>
+            <button type="button" data-status-filter="Selesai" class="sched-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">Selesai</button>
+          </div>
+          <button type="button" id="btn-open-sched-modal" class="touch-target px-3.5 rounded-xl bg-[#14532d] text-white text-xs font-bold shadow-md flex items-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            Tambah
+          </button>
+        </div>
+
+        <!-- Daftar Jadwal -->
+        <div id="schedule-list" class="space-y-3">
+          <!-- Diisi via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: REKAP & EKSPOR ==================== -->
+      <section id="tab-rekap" class="hidden space-y-3.5 fade-in">
+        <!-- Kartu Ringkasan Atas -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Aplikasi</p>
+            <p id="recap-total-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sudah Selesai</p>
+            <p id="recap-done-count" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Pupuk</p>
+            <p id="recap-total-kg" class="text-xl font-extrabold text-[#14532d] dark:text-emerald-300 mt-0.5">0 kg</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Estimasi Biaya</p>
+            <p id="recap-total-cost" class="text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">Rp 0</p>
+          </div>
+        </div>
+
+        <!-- Tombol Ekspor & WhatsApp -->
+        <div class="grid grid-cols-1 gap-2">
+          <button type="button" id="btn-copy-wa" class="touch-target w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin Laporan WhatsApp
+          </button>
+          <button type="button" id="btn-export-csv" class="touch-target w-full rounded-xl bg-[#14532d] hover:bg-[#166534] active:scale-[0.98] transition text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Ekspor CSV (Excel)
+          </button>
+        </div>
+
+        <!-- Filter Komoditas -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Filter Komoditas:</span>
+          <select id="recap-commodity-filter" class="touch-target rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-xs font-bold">
+            <option value="semua">Semua Komoditas</option>
+            <option value="Durian">Durian</option>
+            <option value="Kelapa Sawit">Kelapa Sawit</option>
+            <option value="Kakao">Kakao</option>
+            <option value="Cabai / Tomat">Cabai / Tomat</option>
+          </select>
+        </div>
+
+        <!-- Daftar Log Lengkap -->
+        <div id="recap-list" class="space-y-2.5">
+          <!-- Diisi via JS -->
+        </div>
+
+        <!-- Tombol Reset & Hapus Semua -->
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" id="btn-reset-demo" class="touch-target rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">
+            Reset Data Contoh
+          </button>
+          <button type="button" id="btn-delete-all" class="touch-target rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100">
+            Hapus Semua Data
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PANDUAN LAPANGAN ==================== -->
+      <section id="tab-panduan" class="hidden space-y-3.5 fade-in">
+
+        <!-- Kalkulator Cepat Populasi Tanaman per Hektare -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 flex items-center justify-center text-[#14532d] dark:text-emerald-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold">Kalkulator Populasi per Hektare</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Hitung jumlah pohon dari jarak tanam</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="pop-pattern-square" class="touch-target rounded-xl text-xs font-bold bg-[#14532d] text-white border border-[#14532d]">Persegi / Panjang</button>
+            <button type="button" id="pop-pattern-tri" class="touch-target rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Segitiga (Sawit)</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="guide-space-x" class="block text-xs font-semibold mb-1" id="guide-space-x-label">Jarak Panjang (m)</label>
+              <input type="number" id="guide-space-x" min="0.5" step="0.5" value="9" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-bold" />
+            </div>
+            <div id="guide-space-y-wrap">
+              <label for="guide-space-y" class="block text-xs font-semibold mb-1">Jarak Lebar (m)</label>
+              <input type="number" id="guide-space-y" min="0.5" step="0.5" value="9" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div class="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">Estimasi Populasi / Ha</p>
+              <p id="guide-pop-formula" class="text-[10px] text-emerald-700/80 dark:text-emerald-300/80">10.000 ÷ (9 × 9)</p>
+            </div>
+            <p id="guide-pop-result" class="text-2xl font-extrabold text-[#14532d] dark:text-emerald-300">123 pohon</p>
+          </div>
+        </div>
+
+        <!-- Accordion Referensi Cepat -->
+        <div class="space-y-2.5">
+          <!-- Accordion 1: Unsur Hara -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
+            <button type="button" class="accordion-toggle touch-target w-full px-4 py-3 flex items-center justify-between text-left font-bold text-sm">
+              <span>Peran Unsur Hara & Gejala Defisiensi</span>
+              <svg class="acc-icon w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="accordion-content hidden px-4 pb-3.5 text-xs space-y-2 text-slate-700 dark:text-slate-300 border-t border-slate-100 dark:border-slate-700 pt-2.5">
+              <p><strong class="text-emerald-700 dark:text-emerald-400">N (Nitrogen):</strong> Pertumbuhan daun & batang. Defisiensi: daun tua menguning merata.</p>
+              <p><strong class="text-emerald-700 dark:text-emerald-400">P (Fosfor):</strong> Akar, pembungaan & energi. Defisiensi: daun keunguan, pertumbuhan kerdil.</p>
+              <p><strong class="text-emerald-700 dark:text-emerald-400">K (Kalium):</strong> Kualitas & bobot buah, daya tahan penyakit. Defisiensi: tepi daun menguning/mengering seperti terbakar.</p>
+              <p><strong class="text-emerald-700 dark:text-emerald-400">Ca (Kalsium):</strong> Dinding sel & kekuatan tangkai buah. Defisiensi: ujung buah busuk, pucuk kaku.</p>
+              <p><strong class="text-emerald-700 dark:text-emerald-400">Mg (Magnesium):</strong> Inti klorofil daun. Defisiensi: klorosis antar tulang daun pada daun tua.</p>
+              <p><strong class="text-emerald-700 dark:text-emerald-400">B (Boron):</strong> Penyerbukan & pembentukan buah. Defisiensi: daun muda melintir, buah cacat/pecah.</p>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Kompatibilitas & Jeda Aplikasi -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
+            <button type="button" class="accordion-toggle touch-target w-full px-4 py-3 flex items-center justify-between text-left font-bold text-sm">
+              <span>Kompatibilitas & Jeda Aplikasi Pupuk</span>
+              <svg class="acc-icon w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="accordion-content hidden px-4 pb-3.5 text-xs space-y-2 text-slate-700 dark:text-slate-300 border-t border-slate-100 dark:border-slate-700 pt-2.5">
+              <p><strong>• Dolomit vs Pupuk N Amonium/Urea:</strong> Beri jeda <strong>2–4 minggu</strong> agar nitrogen tidak menguap menjadi gas amonia (NH₃).</p>
+              <p><strong>• Pupuk P Tinggi vs Kalsium (Kocor):</strong> Jangan dicampur pekat dalam satu tangki karena berisiko membentuk endapan kalsium fosfat yang menyumbat semprotan.</p>
+              <p><strong>• Cek pH Tanah:</strong> Pada pH tanah di bawah 5,5, efisiensi serapan pupuk NPK menurun drastis. Evaluasi pengapuran/dolomit dan bahan organik terlebih dahulu.</p>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Prinsip 4 Tepat -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
+            <button type="button" class="accordion-toggle touch-target w-full px-4 py-3 flex items-center justify-between text-left font-bold text-sm">
+              <span>Pengingat Prinsip 4 Tepat</span>
+              <svg class="acc-icon w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="accordion-content hidden px-4 pb-3.5 text-xs space-y-2 text-slate-700 dark:text-slate-300 border-t border-slate-100 dark:border-slate-700 pt-2.5">
+              <p><strong>1. Tepat Jenis:</strong> Sesuaikan kandungan hara (N, P, K, mikro) dengan fase pertumbuhan tanaman.</p>
+              <p><strong>2. Tepat Dosis:</strong> Hindari dosis kurang atau berlebih; sesuaikan dengan umur dan kondisi lahan.</p>
+              <p><strong>3. Tepat Waktu:</strong> Aplikasikan saat kelembapan tanah cukup (awal/akhir musim hujan, pagi atau sore hari).</p>
+              <p><strong>4. Tepat Cara/Tempat:</strong> Tabur di piringan/tajuk terluar, tugal/timbun tipis agar tidak terbawa aliran air hujan.</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar Tetap di Bawah (4 Tab) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] grid grid-cols-4 gap-1">
+      <button type="button" data-tab="kalkulator" class="nav-tab touch-target flex flex-col items-center justify-center rounded-xl py-1 transition text-[#14532d] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+        <span class="text-[11px] font-bold mt-0.5">Kalkulator</span>
+      </button>
+
+      <button type="button" data-tab="jadwal" class="nav-tab touch-target flex flex-col items-center justify-center rounded-xl py-1 transition text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="text-[11px] font-bold mt-0.5">Jadwal</span>
+      </button>
+
+      <button type="button" data-tab="rekap" class="nav-tab touch-target flex flex-col items-center justify-center rounded-xl py-1 transition text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="text-[11px] font-bold mt-0.5">Rekap</span>
+      </button>
+
+      <button type="button" data-tab="panduan" class="nav-tab touch-target flex flex-col items-center justify-center rounded-xl py-1 transition text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="text-[11px] font-bold mt-0.5">Panduan</span>
+      </button>
+    </nav>
+
+    <!-- Modal Tambah / Edit Jadwal -->
+    <div id="sched-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-md bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-2xl p-4 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
+          <h3 id="sched-modal-title" class="text-base font-extrabold">Tambah Jadwal Pemupukan</h3>
+          <button type="button" id="btn-close-sched-modal" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 font-bold">✕</button>
+        </div>
+
+        <input type="hidden" id="sched-edit-id" />
+        <div class="space-y-2.5 text-sm">
+          <div>
+            <label for="sched-block" class="block text-xs font-semibold mb-1">Nama Blok / Kebun</label>
+            <input type="text" id="sched-block" placeholder="Contoh: Blok Durian Barat" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 font-medium" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="sched-commodity" class="block text-xs font-semibold mb-1">Komoditas</label>
+              <select id="sched-commodity" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2 font-bold">
+                <option value="Durian">Durian</option>
+                <option value="Kelapa Sawit">Kelapa Sawit</option>
+                <option value="Kakao">Kakao</option>
+                <option value="Cabai / Tomat">Cabai / Tomat</option>
+              </select>
+            </div>
+            <div>
+              <label for="sched-method" class="block text-xs font-semibold mb-1">Metode Aplikasi</label>
+              <select id="sched-method" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-2 font-bold">
+                <option value="Tabur">Tabur</option>
+                <option value="Tugal">Tugal</option>
+                <option value="Kocor">Kocor</option>
+                <option value="Semprot">Semprot</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="sched-fert" class="block text-xs font-semibold mb-1">Jenis Pupuk</label>
+            <input type="text" id="sched-fert" placeholder="Contoh: NPK DGW 16-16-16+TE" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 font-medium" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="sched-kg" class="block text-xs font-semibold mb-1">Total Pupuk (kg)</label>
+              <input type="number" id="sched-kg" min="0.1" step="0.5" value="25" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 font-bold" />
+            </div>
+            <div>
+              <label for="sched-cost" class="block text-xs font-semibold mb-1">Estimasi Biaya (Rp)</label>
+              <input type="number" id="sched-cost" min="0" step="1000" value="350000" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 font-bold" />
+            </div>
+          </div>
+          <div>
+            <label for="sched-date" class="block text-xs font-semibold mb-1">Tanggal Rencana</label>
+            <input type="date" id="sched-date" class="touch-target w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 font-bold" />
+          </div>
+          <div>
+            <label for="sched-note" class="block text-xs font-semibold mb-1">Catatan Lapangan</label>
+            <textarea id="sched-note" rows="2" placeholder="Opsional: kondisi tanah, cuaca, dll." class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 p-3 text-sm"></textarea>
+          </div>
+        </div>
+
+        <button type="button" id="btn-save-sched-modal" class="touch-target w-full rounded-xl bg-[#14532d] text-white font-bold text-sm hover:bg-[#166534]">
+          Simpan Jadwal
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast-container" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-xs pointer-events-none">
+      <div id="toast-msg" class="toast-enter bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold px-4 py-3 rounded-xl shadow-xl text-center"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA MASTER: KOMODITAS, FASE, DAN PUPUK
+    // =========================================================================
+    const STORAGE_KEY = 'tanipupuk_data_v1';
+    const THEME_KEY = 'tanipupuk_theme_v1';
+
+    const COMMODITIES = [
+      { id: 'Durian', label: 'Durian', spaceX: 9, spaceY: 9, phases: ['Bibit / TBM', 'Vegetatif', 'Generatif / TM'] },
+      { id: 'Kelapa Sawit', label: 'Kelapa Sawit', spaceX: 9, spaceY: 9, phases: ['Bibit / TBM', 'Vegetatif', 'Generatif / TM'] },
+      { id: 'Kakao', label: 'Kakao', spaceX: 3, spaceY: 3, phases: ['Bibit / TBM', 'Vegetatif', 'Generatif / TM'] },
+      { id: 'Cabai / Tomat', label: 'Cabai / Tomat', spaceX: 0.6, spaceY: 0.6, phases: ['Bibit / Awal', 'Vegetatif', 'Generatif'] },
+    ];
+
+    const FERTILIZERS = [
+      { id: 'npk16', name: 'NPK DGW 16-16-16+TE', defaultPack: 25, defaultPrice: 380000, doses: { 'Durian': 250, 'Kelapa Sawit': 1000, 'Kakao': 150, 'Cabai / Tomat': 20 } },
+      { id: 'npkgold', name: 'NPK Gold DGW', defaultPack: 25, defaultPrice: 410000, doses: { 'Durian': 300, 'Kelapa Sawit': 1000, 'Kakao': 150, 'Cabai / Tomat': 20 } },
+      { id: 'npksawit', name: 'NPK DGW Sawit 13-6-27+TE', defaultPack: 50, defaultPrice: 520000, doses: { 'Durian': 350, 'Kelapa Sawit': 1500, 'Kakao': 200, 'Cabai / Tomat': 25 } },
+      { id: 'kno3', name: 'DGW KNO3 Crystal', defaultPack: 25, defaultPrice: 650000, doses: { 'Durian': 100, 'Kelapa Sawit': 250, 'Kakao': 80, 'Cabai / Tomat': 10 } },
+      { id: 'kcl', name: 'DGW Straight KCL', defaultPack: 50, defaultPrice: 480000, doses: { 'Durian': 200, 'Kelapa Sawit': 1000, 'Kakao': 120, 'Cabai / Tomat': 15 } },
+      { id: 'mapmkp', name: 'MAP Plus / HX MKP', defaultPack: 25, defaultPrice: 700000, doses: { 'Durian': 80, 'Kelapa Sawit': 200, 'Kakao': 50, 'Cabai / Tomat': 10 } },
+      { id: 'dolomit', name: 'Dolomit / Magnesium', defaultPack: 50, defaultPrice: 75000, doses: { 'Durian': 1000, 'Kelapa Sawit': 1500, 'Kakao': 500, 'Cabai / Tomat': 50 } },
+      { id: 'boron', name: 'Boron / Mikronutrien', defaultPack: 5, defaultPrice: 120000, doses: { 'Durian': 30, 'Kelapa Sawit': 50, 'Kakao': 20, 'Cabai / Tomat': 5 } },
+      { id: 'humat', name: 'Asam Humat/Fulvat (SAU) / Organik', defaultPack: 5, defaultPrice: 150000, doses: { 'Durian': 50, 'Kelapa Sawit': 100, 'Kakao': 30, 'Cabai / Tomat': 10 } },
+      { id: 'custom', name: 'Pupuk Kustom (Isi sendiri)', defaultPack: 25, defaultPrice: 0, doses: { 'Durian': 200, 'Kelapa Sawit': 500, 'Kakao': 100, 'Cabai / Tomat': 15 } },
+    ];
+
+    // Contoh jadwal awal
+    const DEFAULT_SCHEDULES = [
+      {
+        id: 'demo-1',
+        block: 'Blok Durian - Fase Vegetatif',
+        commodity: 'Durian',
+        fertilizer: 'NPK DGW 16-16-16+TE',
+        totalKg: 25,
+        cost: 380000,
+        method: 'Tabur',
+        date: '2026-12-25',
+        status: 'Terjadwal',
+        note: 'Aplikasi melingkar di ujung tajuk setelah hujan ringan.',
+        isDemo: true,
+      },
+      {
+        id: 'demo-2',
+        block: 'Blok Kelapa Sawit - TM',
+        commodity: 'Kelapa Sawit',
+        fertilizer: 'NPK DGW Sawit 13-6-27+TE',
+        totalKg: 150,
+        cost: 1560000,
+        method: 'Tabur',
+        date: '2026-12-28',
+        status: 'Terjadwal',
+        note: 'Pastikan piringan bersih dari gulma sebelum pemupukan.',
+        isDemo: true,
+      }
+    ];
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    let state = {
+      selectedCommodity: 'Durian',
+      selectedPhase: 'Vegetatif',
+      calcMode: 'pohon', // 'pohon' atau 'lahan'
+      schedules: [],
+      cart: [],
+      schedFilter: 'semua',
+      guidePattern: 'square',
+    };
+
+    // =========================================================================
+    // UTILITAS
+    // =========================================================================
+    const fmtRp = (num) => 'Rp ' + Math.round(num || 0).toLocaleString('id-ID');
+    const fmtKg = (num) => Number(num || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const wrap = document.getElementById('toast-container');
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      wrap.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => wrap.classList.add('hidden'), 2600);
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.schedules));
+      } catch (e) {
+        console.error('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state.schedules = JSON.parse(raw);
+        } else {
+          state.schedules = [...DEFAULT_SCHEDULES];
+          saveStorage();
+        }
+      } catch (e) {
+        state.schedules = [...DEFAULT_SCHEDULES];
+      }
+    }
+
+    // =========================================================================
+    // TEMA GELAP / TERANG
+    // =========================================================================
+    function applyTheme(dark) {
+      const html = document.documentElement;
+      const moon = document.getElementById('icon-moon');
+      const sun = document.getElementById('icon-sun');
+      if (dark) {
+        html.classList.add('dark');
+        moon.classList.add('hidden');
+        sun.classList.remove('hidden');
+      } else {
+        html.classList.remove('dark');
+        moon.classList.remove('hidden');
+        sun.classList.add('hidden');
+      }
+      localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB
+    // =========================================================================
+    function switchTab(tabId) {
+      ['kalkulator', 'jadwal', 'rekap', 'panduan'].forEach((id) => {
+        const sec = document.getElementById(`tab-${id}`);
+        if (sec) sec.classList.toggle('hidden', id !== tabId);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('text-[#14532d]', active);
+        btn.classList.toggle('dark:text-emerald-400', active);
+        btn.classList.toggle('bg-emerald-50', active);
+        btn.classList.toggle('dark:bg-emerald-950/60', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+      if (tabId === 'jadwal') renderSchedules();
+      if (tabId === 'rekap') renderRecap();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    // =========================================================================
+    // RENDER & LOGIKA TAB 1: KALKULATOR
+    // =========================================================================
+    function renderCommodityChips() {
+      const wrap = document.getElementById('commodity-chips');
+      wrap.innerHTML = COMMODITIES.map((c) => {
+        const active = state.selectedCommodity === c.id;
+        return `<button type="button" data-commodity="${c.id}" class="touch-target rounded-xl px-3 text-xs font-bold border transition ${
+          active
+            ? 'bg-[#14532d] text-white border-[#14532d] shadow-sm'
+            : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+        }">${c.label}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCommodity = btn.dataset.commodity;
+          const comm = COMMODITIES.find((x) => x.id === state.selectedCommodity);
+          state.selectedPhase = comm.phases[1] || comm.phases[0];
+          document.getElementById('calc-space-x').value = comm.spaceX;
+          document.getElementById('calc-space-y').value = comm.spaceY;
+          renderCommodityChips();
+          renderPhaseChips();
+          applyDefaultDose();
+          calculate();
+        });
+      });
+    }
+
+    function renderPhaseChips() {
+      const comm = COMMODITIES.find((x) => x.id === state.selectedCommodity);
+      const wrap = document.getElementById('phase-chips');
+      wrap.innerHTML = comm.phases.map((p) => {
+        const active = state.selectedPhase === p;
+        return `<button type="button" data-phase="${p}" class="touch-target rounded-xl px-2 text-[11px] font-bold border transition ${
+          active
+            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+        }">${p}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedPhase = btn.dataset.phase;
+          renderPhaseChips();
+          calculate();
+        });
+      });
+    }
+
+    function populateFertilizerSelect() {
+      const sel = document.getElementById('calc-fertilizer');
+      sel.innerHTML = FERTILIZERS.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+      sel.addEventListener('change', () => {
+        const isCustom = sel.value === 'custom';
+        document.getElementById('custom-fert-wrap').classList.toggle('hidden', !isCustom);
+        const f = FERTILIZERS.find((x) => x.id === sel.value);
+        if (f) {
+          document.getElementById('calc-pack-weight').value = f.defaultPack;
+          document.getElementById('calc-pack-price').value = f.defaultPrice;
+          highlightPackChip(f.defaultPack);
+        }
+        applyDefaultDose();
+        calculate();
+      });
+    }
+
+    function applyDefaultDose() {
+      const fId = document.getElementById('calc-fertilizer').value;
+      const f = FERTILIZERS.find((x) => x.id === fId);
+      if (!f) return;
+      const baseDose = f.doses[state.selectedCommodity] || 100;
+      document.getElementById('calc-dose').value = baseDose;
+    }
+
+    function highlightPackChip(val) {
+      document.querySelectorAll('.pack-chip').forEach((btn) => {
+        const p = btn.dataset.pack;
+        const active = (p === String(val)) || (p === 'custom' && ![1, 5, 25, 50].includes(Number(val)));
+        btn.classList.toggle('bg-[#14532d]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-[#14532d]', active);
+        btn.classList.toggle('bg-slate-50', !active);
+        btn.classList.toggle('dark:bg-slate-900', !active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+      });
+    }
+
+    function getCurrentCalc() {
+      let count = 0;
+      if (state.calcMode === 'pohon') {
+        count = Math.max(0, Number(document.getElementById('calc-tree-count').value) || 0);
+      } else {
+        const areaVal = Math.max(0, Number(document.getElementById('calc-area-value').value) || 0);
+        const unit = document.getElementById('calc-area-unit').value;
+        const areaM2 = unit === 'ha' ? areaVal * 10000 : areaVal;
+        const sx = Math.max(0.1, Number(document.getElementById('calc-space-x').value) || 1);
+        const sy = Math.max(0.1, Number(document.getElementById('calc-space-y').value) || 1);
+        count = Math.floor(areaM2 / (sx * sy));
+        document.getElementById('calc-estimated-pop').textContent = `${count.toLocaleString('id-ID')} pohon`;
+      }
+
+      const fId = document.getElementById('calc-fertilizer').value;
+      const f = FERTILIZERS.find((x) => x.id === fId);
+      const fertName = fId === 'custom'
+        ? (document.getElementById('calc-custom-fert-name').value.trim() || 'Pupuk Kustom')
+        : f.name;
+
+      const doseGram = Math.max(0, Number(document.getElementById('calc-dose').value) || 0);
+      const totalKg = (count * doseGram) / 1000;
+      const packWeight = Math.max(0.1, Number(document.getElementById('calc-pack-weight').value) || 1);
+      const packPrice = Math.max(0, Number(document.getElementById('calc-pack-price').value) || 0);
+      const packs = totalKg > 0 ? Math.ceil(totalKg / packWeight) : 0;
+      const boughtKg = packs * packWeight;
+      const remainderKg = Math.max(0, boughtKg - totalKg);
+      const totalCost = packs * packPrice;
+
+      const ph = Number(document.getElementById('calc-ph').value) || 6.0;
+      const blockName = document.getElementById('calc-block-name').value.trim() || `Blok ${state.selectedCommodity} (${state.selectedPhase})`;
+
+      return { count, fertId: fId, fertName, doseGram, totalKg, packWeight, packs, remainderKg, totalCost, ph, blockName };
+    }
+
+    function calculate() {
+      const c = getCurrentCalc();
+      document.getElementById('result-meta').textContent = `${c.count.toLocaleString('id-ID')} pohon`;
+      document.getElementById('res-total-kg').textContent = fmtKg(c.totalKg);
+      document.getElementById('res-packs').textContent = `${c.packs} karung`;
+      document.getElementById('res-remainder').textContent = c.remainderKg > 0.05 ? `Sisa ${fmtKg(c.remainderKg)}` : 'Pas (tanpa sisa)';
+      document.getElementById('res-cost').textContent = fmtRp(c.totalCost);
+
+      // Badge pH
+      const phBadge = document.getElementById('calc-ph-badge');
+      let phLabel = 'Ideal';
+      if (c.ph < 5.5) phLabel = 'Masam';
+      else if (c.ph < 6.0) phLabel = 'Agak Masam';
+      else if (c.ph > 7.5) phLabel = 'Basa';
+      phBadge.textContent = `pH ${c.ph.toFixed(1)} (${phLabel})`;
+
+      // Kotak Catatan Agronomi Dinamis
+      const alertBox = document.getElementById('agronomy-alert');
+      const notes = [];
+      if (c.ph < 5.5) {
+        notes.push('⚠️ <strong>Tanah Masam (pH &lt; 5,5):</strong> Pertimbangkan pengapuran dengan Dolomit & evaluasi penambahan bahan organik / Asam Humat (SAU) untuk meningkatkan efisiensi serapan pupuk.');
+      }
+      if (c.fertId === 'dolomit') {
+        notes.push('ℹ️ <strong>Pengingat Jeda Aplikasi:</strong> Beri jeda waktu <strong>2–4 minggu</strong> antara aplikasi Dolomit dengan pupuk nitrogen amonium/urea agar nitrogen tidak menguap.');
+      }
+
+      if (notes.length > 0) {
+        alertBox.innerHTML = notes.map((n) => `<p>${n}</p>`).join('');
+        alertBox.className = 'rounded-2xl p-3.5 border text-xs leading-relaxed space-y-1.5 shadow-sm bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100';
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    function renderCart() {
+      const sec = document.getElementById('cart-section');
+      const list = document.getElementById('cart-list');
+      if (state.cart.length === 0) {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      let totalKg = 0;
+      let totalCost = 0;
+      list.innerHTML = state.cart.map((item, idx) => {
+        totalKg += item.totalKg;
+        totalCost += item.totalCost;
+        return `
+          <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200 dark:border-slate-700">
+            <div class="min-w-0 pr-2">
+              <p class="text-xs font-bold truncate">${item.fertName}</p>
+              <p class="text-[11px] text-slate-500">${fmtKg(item.totalKg)} • ${fmtRp(item.totalCost)}</p>
+            </div>
+            <button type="button" data-idx="${idx}" class="cart-del-btn text-xs font-bold text-rose-600 px-2 py-1">Hapus</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cart-total-kg').textContent = fmtKg(totalKg);
+      document.getElementById('cart-total-cost').textContent = fmtRp(totalCost);
+      list.querySelectorAll('.cart-del-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cart.splice(Number(btn.dataset.idx), 1);
+          renderCart();
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDER & LOGIKA TAB 2: JADWAL
+    // =========================================================================
+    function renderSchedules() {
+      const list = document.getElementById('schedule-list');
+      const filtered = state.schedules.filter((s) => state.schedFilter === 'semua' || s.status === state.schedFilter);
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">Belum ada jadwal pemupukan pada filter ini.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((s) => {
+        const done = s.status === 'Selesai';
+        return `
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-extrabold">${s.block}</span>
+                  ${s.isDemo ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Contoh</span>' : ''}
+                </div>
+                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${s.commodity} • Metode: ${s.method} • ${s.date}</p>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                done ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+              }">${s.status}</span>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900 rounded-xl p-2.5 text-xs flex items-center justify-between">
+              <span class="font-bold text-slate-800 dark:text-slate-200 truncate pr-2">${s.fertilizer}</span>
+              <span class="font-extrabold text-[#14532d] dark:text-emerald-300 shrink-0">${fmtKg(s.totalKg)}</span>
+            </div>
+            ${s.note ? `<p class="text-[11px] text-slate-600 dark:text-slate-300 italic">"${s.note}"</p>` : ''}
+
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700">
+              <span class="text-xs font-extrabold text-amber-600 dark:text-amber-400">${fmtRp(s.cost)}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="toggle" data-id="${s.id}" class="touch-target px-2.5 rounded-lg text-xs font-bold ${
+                  done ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'bg-emerald-600 text-white'
+                }">${done ? 'Batal' : '✓ Selesai'}</button>
+                <button type="button" data-action="edit" data-id="${s.id}" class="touch-target px-2.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Edit</button>
+                <button type="button" data-action="delete" data-id="${s.id}" class="touch-target px-2.5 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300">Hapus</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.action;
+          const item = state.schedules.find((x) => x.id === id);
+          if (!item) return;
+
+          if (act === 'toggle') {
+            item.status = item.status === 'Selesai' ? 'Terjadwal' : 'Selesai';
+            saveStorage();
+            renderSchedules();
+            showToast(item.status === 'Selesai' ? 'Jadwal ditandai Selesai' : 'Status diubah ke Terjadwal');
+          } else if (act === 'edit') {
+            openSchedModal(item);
+          } else if (act === 'delete') {
+            state.schedules = state.schedules.filter((x) => x.id !== id);
+            saveStorage();
+            renderSchedules();
+            showToast('Jadwal dihapus');
+          }
+        });
+      });
+    }
+
+    function openSchedModal(item = null) {
+      const modal = document.getElementById('sched-modal');
+      document.getElementById('sched-modal-title').textContent = item ? 'Edit Jadwal Pemupukan' : 'Tambah Jadwal Pemupukan';
+      document.getElementById('sched-edit-id').value = item ? item.id : '';
+      document.getElementById('sched-block').value = item ? item.block : '';
+      document.getElementById('sched-commodity').value = item ? item.commodity : 'Durian';
+      document.getElementById('sched-method').value = item ? item.method : 'Tabur';
+      document.getElementById('sched-fert').value = item ? item.fertilizer : '';
+      document.getElementById('sched-kg').value = item ? item.totalKg : 25;
+      document.getElementById('sched-cost').value = item ? item.cost : 350000;
+      document.getElementById('sched-date').value = item ? item.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('sched-note').value = item ? (item.note || '') : '';
+      modal.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // RENDER & LOGIKA TAB 3: REKAP & EKSPOR
+    // =========================================================================
+    function renderRecap() {
+      const commFilter = document.getElementById('recap-commodity-filter').value;
+      const items = state.schedules.filter((s) => commFilter === 'semua' || s.commodity === commFilter);
+      const doneCount = items.filter((s) => s.status === 'Selesai').length;
+      const totalKg = items.reduce((acc, s) => acc + Number(s.totalKg || 0), 0);
+      const totalCost = items.reduce((acc, s) => acc + Number(s.cost || 0), 0);
+
+      document.getElementById('recap-total-count').textContent = items.length;
+      document.getElementById('recap-done-count').textContent = doneCount;
+      document.getElementById('recap-total-kg').textContent = fmtKg(totalKg);
+      document.getElementById('recap-total-cost').textContent = fmtRp(totalCost);
+
+      const list = document.getElementById('recap-list');
+      if (items.length === 0) {
+        list.innerHTML = `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">Tidak ada catatan pemupukan.</div>`;
+        return;
+      }
+      list.innerHTML = items.map((s) => `
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-bold truncate">${s.block} — ${s.fertilizer}</p>
+            <p class="text-[11px] text-slate-500">${s.commodity} • ${s.date} • ${s.status}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-extrabold text-[#14532d] dark:text-emerald-300">${fmtKg(s.totalKg)}</p>
+            <p class="text-[11px] font-bold text-amber-600">${fmtRp(s.cost)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyWhatsAppReport() {
+      const items = state.schedules;
+      if (items.length === 0) {
+        showToast('Tidak ada data untuk disalin');
+        return;
+      }
+      const totalKg = items.reduce((a, b) => a + Number(b.totalKg || 0), 0);
+      const totalCost = items.reduce((a, b) => a + Number(b.cost || 0), 0);
+      let text = `*LAPORAN PEMUPUKAN - TANIPUPUK*\n`;
+      text += `Total Aplikasi: ${items.length} | Total Pupuk: ${fmtKg(totalKg)}\n`;
+      text += `Estimasi Biaya: ${fmtRp(totalCost)}\n\n`;
+      items.forEach((s, i) => {
+        text += `${i + 1}. *${s.block}* (${s.commodity})\n`;
+        text += `   • Pupuk: ${s.fertilizer}\n`;
+        text += `   • Jumlah: ${fmtKg(s.totalKg)} | ${fmtRp(s.cost)}\n`;
+        text += `   • Tanggal: ${s.date} | Status: ${s.status}\n`;
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Laporan WhatsApp berhasil disalin!');
+    }
+
+    function exportCSV() {
+      if (state.schedules.length === 0) {
+        showToast('Tidak ada data untuk diekspor');
+        return;
+      }
+      const headers = ['Blok/Kebun', 'Komoditas', 'Jenis Pupuk', 'Total Kg', 'Estimasi Biaya (Rp)', 'Metode', 'Tanggal', 'Status', 'Catatan'];
+      const rows = state.schedules.map((s) => [
+        `"${(s.block || '').replace(/"/g, '""')}"`,
+        `"${s.commodity}"`,
+        `"${(s.fertilizer || '').replace(/"/g, '""')}"`,
+        s.totalKg,
+        s.cost,
+        s.method,
+        s.date,
+        s.status,
+        `"${(s.note || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan_TaniPupuk_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh!');
+    }
+
+    // =========================================================================
+    // RENDER & LOGIKA TAB 4: PANDUAN (KALKULATOR POPULASI)
+    // =========================================================================
+    function calcGuidePop() {
+      const sx = Math.max(0.1, Number(document.getElementById('guide-space-x').value) || 1);
+      const sy = Math.max(0.1, Number(document.getElementById('guide-space-y').value) || 1);
+      let pop = 0;
+      let formula = '';
+      if (state.guidePattern === 'square') {
+        pop = Math.floor(10000 / (sx * sy));
+        formula = `10.000 ÷ (${sx} × ${sy})`;
+      } else {
+        pop = Math.floor(10000 / (sx * sx * 0.866));
+        formula = `10.000 ÷ (${sx}² × 0,866)`;
+      }
+      document.getElementById('guide-pop-formula').textContent = formula;
+      document.getElementById('guide-pop-result').textContent = `${pop.toLocaleString('id-ID')} pohon`;
+    }
+
+    // =========================================================================
+    // INISIALISASI EVENT LISTENER
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      applyTheme(savedTheme === 'dark');
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        applyTheme(!document.documentElement.classList.contains('dark'));
+      });
+
+      // Data & UI awal
+      loadStorage();
+      renderCommodityChips();
+      renderPhaseChips();
+      populateFertilizerSelect();
+      highlightPackChip(25);
+      calculate();
+
+      // Navigasi Bottom Tab
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Toggle Mode Hitung (Pohon vs Luas Lahan)
+      document.getElementById('mode-pohon-btn').addEventListener('click', () => {
+        state.calcMode = 'pohon';
+        document.getElementById('input-mode-pohon').classList.remove('hidden');
+        document.getElementById('input-mode-lahan').classList.add('hidden');
+        document.getElementById('mode-pohon-btn').classList.add('bg-[#14532d]', 'text-white', 'shadow-sm');
+        document.getElementById('mode-lahan-btn').classList.remove('bg-[#14532d]', 'text-white', 'shadow-sm');
+        calculate();
+      });
+      document.getElementById('mode-lahan-btn').addEventListener('click', () => {
+        state.calcMode = 'lahan';
+        document.getElementById('input-mode-pohon').classList.add('hidden');
+        document.getElementById('input-mode-lahan').classList.remove('hidden');
+        document.getElementById('mode-lahan-btn').classList.add('bg-[#14532d]', 'text-white', 'shadow-sm');
+        document.getElementById('mode-pohon-btn').classList.remove('bg-[#14532d]', 'text-white', 'shadow-sm');
+        calculate();
+      });
+
+      // Input kalkulator real-time
+      ['calc-tree-count', 'calc-area-value', 'calc-area-unit', 'calc-space-x', 'calc-space-y',
+       'calc-custom-fert-name', 'calc-dose', 'calc-pack-weight', 'calc-pack-price', 'calc-ph', 'calc-block-name']
+        .forEach((id) => {
+          document.getElementById(id).addEventListener('input', () => {
+            if (id === 'calc-pack-weight') highlightPackChip(document.getElementById(id).value);
+            calculate();
+          });
+        });
+
+      // Tombol cepat berat kemasan
+      document.querySelectorAll('.pack-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.pack;
+          if (val !== 'custom') {
+            document.getElementById('calc-pack-weight').value = val;
+          } else {
+            document.getElementById('calc-pack-weight').focus();
+          }
+          highlightPackChip(val);
+          calculate();
+        });
+      });
+
+      // Simpan hasil kalkulator ke Jadwal & Rekap
+      document.getElementById('btn-save-calc').addEventListener('click', () => {
+        const c = getCurrentCalc();
+        if (c.totalKg <= 0) {
+          showToast('Jumlah pupuk harus lebih dari 0 kg');
+          return;
+        }
+        state.schedules.unshift({
+          id: 'item-' + Date.now(),
+          block: c.blockName,
+          commodity: state.selectedCommodity,
+          fertilizer: c.fertName,
+          totalKg: Number(c.totalKg.toFixed(1)),
+          cost: c.totalCost,
+          method: 'Tabur',
+          date: new Date().toISOString().slice(0, 10),
+          status: 'Terjadwal',
+          note: `Dihitung dari ${c.count} pohon (pH ${c.ph.toFixed(1)})`,
+        });
+        saveStorage();
+        showToast('Tersimpan ke Jadwal & Rekap!');
+      });
+
+      // Multi-item / Campuran
+      document.getElementById('btn-add-cart').addEventListener('click', () => {
+        const c = getCurrentCalc();
+        if (c.totalKg <= 0) {
+          showToast('Jumlah pupuk harus lebih dari 0 kg');
+          return;
+        }
+        state.cart.push({
+          block: c.blockName,
+          commodity: state.selectedCommodity,
+          fertName: c.fertName,
+          totalKg: Number(c.totalKg.toFixed(1)),
+          totalCost: c.totalCost,
+        });
+        renderCart();
+        showToast('Ditambahkan ke daftar campuran');
+      });
+      document.getElementById('btn-clear-cart').addEventListener('click', () => {
+        state.cart = [];
+        renderCart();
+      });
+      document.getElementById('btn-save-cart').addEventListener('click', () => {
+        state.cart.forEach((item, idx) => {
+          state.schedules.unshift({
+            id: `cart-${Date.now()}-${idx}`,
+            block: item.block,
+            commodity: item.commodity,
+            fertilizer: item.fertName,
+            totalKg: item.totalKg,
+            cost: item.totalCost,
+            method: 'Tabur',
+            date: new Date().toISOString().slice(0, 10),
+            status: 'Terjadwal',
+            note: 'Disimpan dari sesi campuran multi-item',
+          });
+        });
+        state.cart = [];
+        renderCart();
+        saveStorage();
+        showToast('Semua item campuran tersimpan!');
+      });
+
+      // Filter jadwal
+      document.querySelectorAll('.sched-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.schedFilter = btn.dataset.statusFilter;
+          document.querySelectorAll('.sched-filter-btn').forEach((b) => {
+            const active = b.dataset.statusFilter === state.schedFilter;
+            b.classList.toggle('bg-[#14532d]', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-600', !active);
+            b.classList.toggle('dark:text-slate-300', !active);
+          });
+          renderSchedules();
+        });
+      });
+
+      // Modal jadwal
+      document.getElementById('btn-open-sched-modal').addEventListener('click', () => openSchedModal());
+      document.getElementById('btn-close-sched-modal').addEventListener('click', () => {
+        document.getElementById('sched-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-save-sched-modal').addEventListener('click', () => {
+        const editId = document.getElementById('sched-edit-id').value;
+        const payload = {
+          block: document.getElementById('sched-block').value.trim() || 'Blok Tanpa Nama',
+          commodity: document.getElementById('sched-commodity').value,
+          method: document.getElementById('sched-method').value,
+          fertilizer: document.getElementById('sched-fert').value.trim() || 'NPK',
+          totalKg: Number(document.getElementById('sched-kg').value) || 0,
+          cost: Number(document.getElementById('sched-cost').value) || 0,
+          date: document.getElementById('sched-date').value || new Date().toISOString().slice(0, 10),
+          note: document.getElementById('sched-note').value.trim(),
+        };
+        if (editId) {
+          const idx = state.schedules.findIndex((x) => x.id === editId);
+          if (idx > -1) state.schedules[idx] = { ...state.schedules[idx], ...payload, isDemo: false };
+          showToast('Jadwal diperbarui');
+        } else {
+          state.schedules.unshift({ id: 'sched-' + Date.now(), ...payload, status: 'Terjadwal' });
+          showToast('Jadwal baru ditambahkan');
+        }
+        saveStorage();
+        renderSchedules();
+        document.getElementById('sched-modal').classList.add('hidden');
+      });
+
+      // Rekap & Ekspor
+      document.getElementById('recap-commodity-filter').addEventListener('change', renderRecap);
+      document.getElementById('btn-copy-wa').addEventListener('click', copyWhatsAppReport);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        if (confirm('Reset semua data kembali ke 2 contoh jadwal awal?')) {
+          state.schedules = [...DEFAULT_SCHEDULES];
+          saveStorage();
+          renderRecap();
+          showToast('Data contoh berhasil dipulihkan');
+        }
+      });
+      document.getElementById('btn-delete-all').addEventListener('click', () => {
+        if (confirm('Yakin ingin menghapus SEMUA catatan pemupukan? Tindakan ini tidak dapat dibatalkan.')) {
+          state.schedules = [];
+          saveStorage();
+          renderRecap();
+          showToast('Semua data telah dihapus');
+        }
+      });
+
+      // Panduan: Kalkulator Populasi & Accordion
+      document.getElementById('pop-pattern-square').addEventListener('click', () => {
+        state.guidePattern = 'square';
+        document.getElementById('guide-space-y-wrap').classList.remove('hidden');
+        document.getElementById('guide-space-x-label').textContent = 'Jarak Panjang (m)';
+        document.getElementById('pop-pattern-square').className = 'touch-target rounded-xl text-xs font-bold bg-[#14532d] text-white border border-[#14532d]';
+        document.getElementById('pop-pattern-tri').className = 'touch-target rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+        calcGuidePop();
+      });
+      document.getElementById('pop-pattern-tri').addEventListener('click', () => {
+        state.guidePattern = 'tri';
+        document.getElementById('guide-space-y-wrap').classList.add('hidden');
+        document.getElementById('guide-space-x-label').textContent = 'Jarak Tanam Sisi (m)';
+        document.getElementById('pop-pattern-tri').className = 'touch-target rounded-xl text-xs font-bold bg-[#14532d] text-white border border-[#14532d]';
+        document.getElementById('pop-pattern-square').className = 'touch-target rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+        calcGuidePop();
+      });
+      document.getElementById('guide-space-x').addEventListener('input', calcGuidePop);
+      document.getElementById('guide-space-y').addEventListener('input', calcGuidePop);
+      calcGuidePop();
+
+      document.querySelectorAll('.accordion-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const content = btn.nextElementSibling;
+          const icon = btn.querySelector('.acc-icon');
+          content.classList.toggle('hidden');
+          icon.classList.toggle('rotate-180');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
+```
